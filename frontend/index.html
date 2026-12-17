@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Passive-Aggressive AI Alarm</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #131314;
+      --surface: #1e1f20;
+      --surface-hover: #282a2c;
+      --text: #e3e3e3;
+      --muted: #8e918f;
+      --border: #333537;
+      --accent-blue: #8ab4f8;
+      --accent-red: #f28b82;
+      --accent-amber: #fdd663;
+      --accent-green: #81c995;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.5rem;
+      overflow-x: hidden;
+    }
+    header { width: 100%; max-width: 900px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-size: 1rem; font-weight: 500; display: flex; align-items: center; gap: 0.5rem; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .status-dot.connected { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+    .icon-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 0.5rem 0.9rem; border-radius: 999px; cursor: pointer; font-size: 0.85rem;
+    }
+    .icon-btn:hover { background: var(--surface-hover); }
+    main {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; flex: 1; width: 100%; max-width: 680px; gap: 1.25rem;
+    }
+    #orbCanvas { width: 190px; height: 190px; }
+    .clock-time { font-size: clamp(3.5rem, 11vw, 5.5rem); font-weight: 300; letter-spacing: -0.03em; line-height: 1; }
+    .alarm-status { font-size: 0.9rem; color: var(--muted); min-height: 1.3rem; }
+    .alarm-status.armed { color: var(--accent-blue); }
+    .alarm-status.ringing { color: var(--accent-red); font-weight: 500; }
+    .transcript { font-size: 1.15rem; line-height: 1.5; min-height: 3.5rem; max-width: 560px; padding: 0 1rem; }
+    .controls-pill {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.65rem;
+      background: var(--surface); border: 1px solid var(--border); padding: 0.65rem 1rem;
+      border-radius: 999px; box-shadow: 0 8px 30px rgba(0,0,0,0.4); width: 100%; max-width: 640px;
+    }
+    input[type="time"] {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 999px; padding: 0.5rem 0.9rem; font-family: inherit; font-size: 0.95rem;
+    }
+    .btn {
+      border: none; border-radius: 999px; padding: 0.55rem 1.15rem; font-family: inherit;
+      font-size: 0.9rem; font-weight: 500; cursor: pointer;
+    }
+    .btn-primary { background: var(--accent-blue); color: #0b192e; }
+    .btn-secondary { background: var(--surface-hover); color: var(--text); border: 1px solid var(--border); }
+    .btn-snooze { background: var(--accent-amber); color: #241c00; }
+    .btn-danger { background: var(--accent-red); color: #2e0b0b; }
+    .hidden { display: none !important; }
+    .drawer {
+      position: fixed; top: 0; right: -380px; width: 360px; max-width: 92vw; height: 100vh;
+      background: var(--surface); border-left: 1px solid var(--border); padding: 1.5rem;
+      display: flex; flex-direction: column; gap: 1.1rem; transition: right 0.28s ease; z-index: 100; overflow-y: auto;
+    }
+    .drawer.open { right: 0; }
+    .drawer h2 { font-size: 1.05rem; font-weight: 500; display: flex; justify-content: space-between; align-items: center; }
+    .field { display: flex; flex-direction: column; gap: 0.4rem; text-align: left; }
+    .field label { font-size: 0.8rem; color: var(--muted); }
+    .field input, .field select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0.6rem 0.8rem; font-family: inherit; font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="status-dot" id="serverDot"></span>
+      <span>Passive-Aggressive Alarm</span>
+    </div>
+    <div style="display:flex; gap:0.5rem;">
+      <button class="icon-btn" id="testRingBtn">Test Ring</button>
+      <button class="icon-btn" id="openDrawerBtn">Edge-TTS & Settings</button>
+    </div>
+  </header>
+
+  <main>
+    <canvas id="orbCanvas" width="380" height="380"></canvas>
+    <div class="clock-time" id="clockDisplay">00:00:00</div>
+    <div class="alarm-status" id="alarmStatus">No alarm set</div>
+    <div class="transcript" id="transcriptText">Set an alarm below. I'll be here, quietly judging your sleep schedule.</div>
+  </main>
+
+  <div class="controls-pill">
+    <input type="time" id="alarmInput" />
+    <button class="btn btn-primary" id="setAlarmBtn">Set Alarm</button>
+    <button class="btn btn-secondary hidden" id="cancelAlarmBtn">Cancel Alarm</button>
+    <button class="btn btn-snooze hidden" id="snoozeBtn">Snooze (+9m)</button>
+    <button class="btn btn-danger hidden" id="dismissBtn">I'm Awake</button>
+  </div>
+
+  <aside class="drawer" id="settingsDrawer">
+    <h2>Edge-TTS Settings <button class="icon-btn" id="closeDrawerBtn">Close</button></h2>
+    <div class="field">
+      <label for="serverUrl">Render Backend URL</label>
+      <input type="text" id="serverUrl" value="https://YOUR-RENDER-APP.onrender.com" placeholder="https://your-app.onrender.com" />
+    </div>
+    <div class="field">
+      <label for="voiceSelect">Voice (2 Set Voices)</label>
+      <select id="voiceSelect">
+        <option value="en-US-BrianNeural" selected>en-US-BrianNeural (Deadpan Male)</option>
+        <option value="en-US-AvaNeural">en-US-AvaNeural (Disappointed Female)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="rateSelect">Speaking Rate</label>
+      <select id="rateSelect">
+        <option value="-10%">Slow & Dramatic (-10%)</option>
+        <option value="-5%" selected>Passive-Aggressive (-5%)</option>
+        <option value="0%">Normal (0%)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="pitchSelect">Voice Pitch</label>
+      <select id="pitchSelect">
+        <option value="-6Hz">Lower / Dry (-6Hz)</option>
+        <option value="-3Hz" selected>Slightly Flat (-3Hz)</option>
+        <option value="0Hz">Default (0Hz)</option>
+      </select>
+    </div>
+    <button class="btn btn-secondary" id="checkServerBtn">Check Backend Connection</button>
+    <p id="serverMsg" style="font-size:0.8rem; color:var(--muted);"></p>
+  </aside>
+
+  <script>
+    const ALARM_LINES = [
+      "Uh, I don't know if you've noticed, but the sun's been up for, like, an hour. No, no, no, you don't have to get up. Just keep sleeping.",
+      "Oh good, you're still horizontal. The world definitely didn't need anything from you today anyway.",
+      "I love how you set an alarm like it's a decorative suggestion. Take your time. Your responsibilities aren't going anywhere.",
+      "Just checking in—are we getting up today, or are we committing to the mattress full-time?"
+    ];
+    const SNOOZE_LINES = [
+      "Snooze number one. Cute. Nine extra minutes of lying to yourself.",
+      "Snooze number two. At this point, the alarm is just background music for your denial.",
+      "Snooze number three. Bold strategy. Let's see how five more minutes works out for your reputation.",
+      "Again? Honestly, I admire the commitment to doing absolutely nothing."
+    ];
+
+    let alarmTarget = null, isRinging = false, isSpeaking = false, snoozeCount = 0;
+    let audioCtx = null, bellTimer = null, currentAudio = null;
+
+    const clockDisplay = document.getElementById("clockDisplay");
+    const alarmStatus = document.getElementById("alarmStatus");
+    const transcriptText = document.getElementById("transcriptText");
+    const alarmInput = document.getElementById("alarmInput");
+    const setAlarmBtn = document.getElementById("setAlarmBtn");
+    const cancelAlarmBtn = document.getElementById("cancelAlarmBtn");
+    const snoozeBtn = document.getElementById("snoozeBtn");
+    const dismissBtn = document.getElementById("dismissBtn");
+    const serverDot = document.getElementById("serverDot");
+    const serverUrlInput = document.getElementById("serverUrl");
+    const serverMsg = document.getElementById("serverMsg");
+
+    // ---- Classic iPhone-style Bell Alarm Tone (plays softly underneath voice) ----
+    function playBellHit(freq, time, duration, volume) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, time);
+      gain.gain.setValueAtTime(0.0001, time);
+      gain.gain.exponentialRampToValueAtTime(volume, time + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(time);
+      osc.stop(time + duration + 0.02);
+    }
+
+    function startBellTone() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      stopBellTone();
+
+      const pattern = () => {
+        const now = audioCtx.currentTime;
+        // Soft classic double-chime bell (Radar-inspired, low volume under speech)
+        playBellHit(1046.5, now, 0.22, 0.055);       // C6
+        playBellHit(1318.5, now + 0.16, 0.28, 0.045); // E6
+        playBellHit(1046.5, now + 0.42, 0.22, 0.05);  // C6
+        playBellHit(1567.98, now + 0.58, 0.35, 0.04); // G6
+      };
+      pattern();
+      bellTimer = setInterval(pattern, 2200);
+    }
+
+    function stopBellTone() {
+      if (bellTimer) {
+        clearInterval(bellTimer);
+        bellTimer = null;
+      }
+    }
+
+    // ---- Edge-TTS Playback (with Browser Fallback) ----
+    async function speakEdgeTTS(text) {
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      window.speechSynthesis.cancel();
+      transcriptText.textContent = text;
+      isSpeaking = true;
+
+      const base = serverUrlInput.value.trim().replace(/\/$/, "");
+      const endpoint = base ? `${base}/tts` : `/tts`;
+
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text,
+            voice: document.getElementById("voiceSelect").value,
+            rate: document.getElementById("rateSelect").value,
+            pitch: document.getElementById("pitchSelect").value
+          })
+        });
+        if (!res.ok) throw new Error("Edge-TTS HTTP error");
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        currentAudio = new Audio(url);
+        currentAudio.volume = 1.0;
+        currentAudio.onended = () => { isSpeaking = false; };
+        await currentAudio.play();
+        serverDot.classList.add("connected");
+      } catch (err) {
+        serverDot.classList.remove("connected");
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 0.94;
+        utter.pitch = 0.9;
+        utter.onend = () => { isSpeaking = false; };
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function updateAlarmUI() {
+      if (isRinging) {
+        alarmStatus.textContent = "ALARM RINGING";
+        alarmStatus.className = "alarm-status ringing";
+        setAlarmBtn.classList.add("hidden"); alarmInput.classList.add("hidden"); cancelAlarmBtn.classList.add("hidden");
+        snoozeBtn.classList.remove("hidden"); dismissBtn.classList.remove("hidden");
+      } else if (alarmTarget) {
+        const hh = String(alarmTarget.hours).padStart(2, "0");
+        const mm = String(alarmTarget.minutes).padStart(2, "0");
+        alarmStatus.textContent = `Alarm set for ${hh}:${mm}${snoozeCount ? ` (Snoozed ${snoozeCount}x)` : ""}`;
+        alarmStatus.className = "alarm-status armed";
+        setAlarmBtn.classList.add("hidden"); alarmInput.classList.add("hidden"); cancelAlarmBtn.classList.remove("hidden");
+        snoozeBtn.classList.add("hidden"); dismissBtn.classList.add("hidden");
+      } else {
+        alarmStatus.textContent = "No alarm set";
+        alarmStatus.className = "alarm-status";
+        setAlarmBtn.classList.remove("hidden"); alarmInput.classList.remove("hidden"); cancelAlarmBtn.classList.add("hidden");
+        snoozeBtn.classList.add("hidden"); dismissBtn.classList.add("hidden");
+      }
+    }
+
+    function triggerAlarm() {
+      isRinging = true;
+      updateAlarmUI();
+      startBellTone();
+      const pool = snoozeCount > 0 ? SNOOZE_LINES : ALARM_LINES;
+      const idx = snoozeCount > 0 ? Math.min(snoozeCount - 1, pool.length - 1) : Math.floor(Math.random() * pool.length);
+      speakEdgeTTS(pool[idx]);
+    }
+
+    function stopAlarmMedia() {
+      stopBellTone();
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      window.speechSynthesis.cancel();
+      isSpeaking = false;
+      isRinging = false;
+    }
+
+    setAlarmBtn.addEventListener("click", () => {
+      if (!alarmInput.value) return;
+      const [h, m] = alarmInput.value.split(":").map(Number);
+      alarmTarget = { hours: h, minutes: m };
+      snoozeCount = 0;
+      updateAlarmUI();
+      transcriptText.textContent = `Alarm locked for ${alarmInput.value}. I'll wake you up—whether you want me to or not.`;
+    });
+
+    cancelAlarmBtn.addEventListener("click", () => {
+      alarmTarget = null; snoozeCount = 0;
+      stopAlarmMedia(); updateAlarmUI();
+      transcriptText.textContent = "Alarm canceled. Enjoy your unscheduled chaos.";
+    });
+
+    snoozeBtn.addEventListener("click", () => {
+      stopAlarmMedia();
+      snoozeCount += 1;
+      const next = new Date(); next.setMinutes(next.getMinutes() + 9);
+      alarmTarget = { hours: next.getHours(), minutes: next.getMinutes() };
+      updateAlarmUI();
+      speakEdgeTTS(SNOOZE_LINES[Math.min(snoozeCount - 1, SNOOZE_LINES.length - 1)]);
+    });
+
+    dismissBtn.addEventListener("click", () => {
+      stopAlarmMedia(); alarmTarget = null; snoozeCount = 0;
+      updateAlarmUI();
+      speakEdgeTTS("Finally. Look at you, upright and everything. Don't pull a muscle.");
+    });
+
+    document.getElementById("testRingBtn").addEventListener("click", triggerAlarm);
+
+    function tick() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      clockDisplay.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      if (alarmTarget && !isRinging && now.getHours() === alarmTarget.hours && now.getMinutes() === alarmTarget.minutes && now.getSeconds() === 0) {
+        triggerAlarm();
+      }
+    }
+    setInterval(tick, 1000);
+    tick();
+
+    const drawer = document.getElementById("settingsDrawer");
+    document.getElementById("openDrawerBtn").addEventListener("click", () => drawer.classList.add("open"));
+    document.getElementById("closeDrawerBtn").addEventListener("click", () => drawer.classList.remove("open"));
+
+    async function checkServer() {
+      const base = serverUrlInput.value.trim().replace(/\/$/, "");
+      const healthUrl = base ? `${base}/health` : `/health`;
+      try {
+        const res = await fetch(healthUrl);
+        if (res.ok) {
+          serverDot.classList.add("connected");
+          serverMsg.textContent = "Connected to Render Edge-TTS backend.";
+        } else throw new Error();
+      } catch {
+        serverDot.classList.remove("connected");
+        serverMsg.textContent = "Not reachable (using browser TTS fallback).";
+      }
+    }
+    document.getElementById("checkServerBtn").addEventListener("click", checkServer);
+
+    const canvas = document.getElementById("orbCanvas");
+    const ctx = canvas.getContext("2d");
+    let t = 0;
+    function drawOrb() {
+      t += isSpeaking ? 0.08 : (isRinging ? 0.055 : 0.02);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+      const baseR = isSpeaking ? 76 + Math.sin(t * 2.2) * 14 : (isRinging ? 74 + Math.sin(t * 3) * 8 : 66 + Math.sin(t) * 4);
+      const grad = ctx.createRadialGradient(cx - 20, cy - 20, 10, cx, cy, baseR * 1.6);
+      if (isRinging) {
+        grad.addColorStop(0, "#ffd8d3"); grad.addColorStop(0.5, "#f28b82"); grad.addColorStop(1, "rgba(242, 139, 130, 0)");
+      } else if (isSpeaking) {
+        grad.addColorStop(0, "#d2e3fc"); grad.addColorStop(0.5, "#a87ffb"); grad.addColorStop(1, "rgba(138, 180, 248, 0)");
+      } else {
+        grad.addColorStop(0, "#e8f0fe"); grad.addColorStop(0.5, "#4285f4"); grad.addColorStop(1, "rgba(66, 133, 244, 0)");
+      }
+      ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(cx, cy, baseR * 1.6, 0, Math.PI * 2); ctx.fill();
+      requestAnimationFrame(drawOrb);
+    }
+    drawOrb();
+  </script>
+</body>
+</html>
