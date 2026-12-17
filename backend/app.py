@@ -105,9 +105,11 @@ def tts():
         buf.seek(0)
         return buf
 
-    audio_buffer = asyncio.run(generate_mp3())
-    return send_file(audio_buffer, mimetype="audio/mpeg", download_name="alarm.mp3")
-
+    try:
+        audio_buffer = asyncio.run(generate_mp3())
+        return send_file(audio_buffer, mimetype="audio/mpeg", download_name="alarm.mp3")
+    except Exception as exc:
+        return jsonify({"error": "Edge-TTS upstream rejected request", "detail": str(exc)}), 502
 
 @app.route("/api/user", methods=["POST"])
 def upsert_user():

@@ -1,4 +1,4 @@
 flask==3.1.0
 flask-cors==5.0.0
-edge-tts==6.1.19
+edge-tts>=7.0.0
 gunicorn==23.0.0
