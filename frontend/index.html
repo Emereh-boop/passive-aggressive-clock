@@ -31,7 +31,7 @@
       padding: 1.5rem;
       overflow-x: hidden;
     }
-    header { width: 100%; max-width: 900px; display: flex; justify-content: space-between; align-items: center; }
+    header { width: 100%; max-width: 920px; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
     .brand { font-size: 1rem; font-weight: 500; display: flex; align-items: center; gap: 0.5rem; }
     .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
     .status-dot.connected { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
@@ -42,22 +42,22 @@
     .icon-btn:hover { background: var(--surface-hover); }
     main {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; flex: 1; width: 100%; max-width: 680px; gap: 1.25rem;
+      text-align: center; flex: 1; width: 100%; max-width: 680px; gap: 1.15rem;
     }
-    #orbCanvas { width: 190px; height: 190px; }
+    #orbCanvas { width: 180px; height: 180px; }
     .clock-time { font-size: clamp(3.5rem, 11vw, 5.5rem); font-weight: 300; letter-spacing: -0.03em; line-height: 1; }
     .alarm-status { font-size: 0.9rem; color: var(--muted); min-height: 1.3rem; }
     .alarm-status.armed { color: var(--accent-blue); }
     .alarm-status.ringing { color: var(--accent-red); font-weight: 500; }
-    .transcript { font-size: 1.15rem; line-height: 1.5; min-height: 3.5rem; max-width: 560px; padding: 0 1rem; }
+    .transcript { font-size: 1.12rem; line-height: 1.5; min-height: 3.4rem; max-width: 560px; padding: 0 1rem; }
     .controls-pill {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.65rem;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem;
       background: var(--surface); border: 1px solid var(--border); padding: 0.65rem 1rem;
-      border-radius: 999px; box-shadow: 0 8px 30px rgba(0,0,0,0.4); width: 100%; max-width: 640px;
+      border-radius: 999px; box-shadow: 0 8px 30px rgba(0,0,0,0.4); width: 100%; max-width: 680px;
     }
-    input[type="time"] {
+    input[type="time"], select.pill-select {
       background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 999px; padding: 0.5rem 0.9rem; font-family: inherit; font-size: 0.95rem;
+      border-radius: 999px; padding: 0.5rem 0.85rem; font-family: inherit; font-size: 0.9rem;
     }
     .btn {
       border: none; border-radius: 999px; padding: 0.55rem 1.15rem; font-family: inherit;
@@ -69,17 +69,31 @@
     .btn-danger { background: var(--accent-red); color: #2e0b0b; }
     .hidden { display: none !important; }
     .drawer {
-      position: fixed; top: 0; right: -380px; width: 360px; max-width: 92vw; height: 100vh;
-      background: var(--surface); border-left: 1px solid var(--border); padding: 1.5rem;
-      display: flex; flex-direction: column; gap: 1.1rem; transition: right 0.28s ease; z-index: 100; overflow-y: auto;
+      position: fixed; top: 0; right: -410px; width: 390px; max-width: 94vw; height: 100vh;
+      background: var(--surface); border-left: 1px solid var(--border); padding: 1.4rem;
+      display: flex; flex-direction: column; gap: 1rem; transition: right 0.28s ease; z-index: 100; overflow-y: auto;
     }
     .drawer.open { right: 0; }
     .drawer h2 { font-size: 1.05rem; font-weight: 500; display: flex; justify-content: space-between; align-items: center; }
-    .field { display: flex; flex-direction: column; gap: 0.4rem; text-align: left; }
-    .field label { font-size: 0.8rem; color: var(--muted); }
+    .drawer h3 { font-size: 0.9rem; font-weight: 500; color: var(--accent-blue); margin-top: 0.25rem; }
+    .field { display: flex; flex-direction: column; gap: 0.35rem; text-align: left; }
+    .field label { font-size: 0.78rem; color: var(--muted); }
     .field input, .field select {
       background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 0.6rem 0.8rem; font-family: inherit; font-size: 0.9rem;
+      border-radius: 10px; padding: 0.55rem 0.75rem; font-family: inherit; font-size: 0.88rem;
+    }
+    .list-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; max-height: 180px; overflow-y: auto; font-size: 0.8rem;
+    }
+    .list-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 0.4rem;
+      padding-bottom: 0.35rem; border-bottom: 1px solid #222426;
+    }
+    .list-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .mini-btn {
+      background: var(--surface-hover); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 0.2rem 0.45rem; font-size: 0.72rem; cursor: pointer;
     }
   </style>
 </head>
@@ -88,10 +102,11 @@
     <div class="brand">
       <span class="status-dot" id="serverDot"></span>
       <span>Passive-Aggressive Alarm</span>
+      <span id="activeUserTag" style="font-size:0.8rem; color:var(--muted);">(@guest)</span>
     </div>
     <div style="display:flex; gap:0.5rem;">
       <button class="icon-btn" id="testRingBtn">Test Ring</button>
-      <button class="icon-btn" id="openDrawerBtn">Edge-TTS & Settings</button>
+      <button class="icon-btn" id="openDrawerBtn">Account, DB & Settings</button>
     </div>
   </header>
 
@@ -104,6 +119,12 @@
 
   <div class="controls-pill">
     <input type="time" id="alarmInput" />
+    <select class="pill-select" id="repeatSelect">
+      <option value="once">Once</option>
+      <option value="daily" selected>Daily</option>
+      <option value="weekdays">Weekdays</option>
+      <option value="weekends">Weekends</option>
+    </select>
     <button class="btn btn-primary" id="setAlarmBtn">Set Alarm</button>
     <button class="btn btn-secondary hidden" id="cancelAlarmBtn">Cancel Alarm</button>
     <button class="btn btn-snooze hidden" id="snoozeBtn">Snooze (+9m)</button>
@@ -111,11 +132,21 @@
   </div>
 
   <aside class="drawer" id="settingsDrawer">
-    <h2>Edge-TTS Settings <button class="icon-btn" id="closeDrawerBtn">Close</button></h2>
+    <h2>Account & Settings <button class="icon-btn" id="closeDrawerBtn">Close</button></h2>
+
     <div class="field">
-      <label for="serverUrl">Render Backend URL</label>
-      <input type="text" id="serverUrl" value="https://passive-aggressive-clock.onrender.com" placeholder="https://your-app.onrender.com" />
+      <label for="usernameInput">Account Username</label>
+      <div style="display:flex; gap:0.4rem;">
+        <input type="text" id="usernameInput" value="guest" placeholder="e.g. moses" style="flex:1;" />
+        <button class="btn btn-secondary" id="loadAccountBtn" style="padding:0.5rem 0.8rem;">Load</button>
+      </div>
     </div>
+
+    <div class="field">
+      <label for="serverUrl">Backend URL</label>
+      <input type="text" id="serverUrl" value="https://passive-aggressive-clock.onrender.com" />
+    </div>
+
     <div class="field">
       <label for="voiceSelect">Voice (2 Set Voices)</label>
       <select id="voiceSelect">
@@ -123,24 +154,24 @@
         <option value="en-US-AvaNeural">en-US-AvaNeural (Disappointed Female)</option>
       </select>
     </div>
+
     <div class="field">
-      <label for="rateSelect">Speaking Rate</label>
-      <select id="rateSelect">
-        <option value="-10%">Slow & Dramatic (-10%)</option>
-        <option value="-5%" selected>Passive-Aggressive (-5%)</option>
-        <option value="0%">Normal (0%)</option>
+      <label for="ringtoneSelect">Ringtone Folder Tone (Under-Tone)</label>
+      <select id="ringtoneSelect">
+        <option value="ringtones/tone1.mp3" selected>Tone 1 (ringtones/tone1.mp3)</option>
+        <option value="ringtones/tone2.mp3">Tone 2 (ringtones/tone2.mp3)</option>
+        <option value="ringtones/tone3.mp3">Tone 3 (ringtones/tone3.mp3)</option>
       </select>
     </div>
-    <div class="field">
-      <label for="pitchSelect">Voice Pitch</label>
-      <select id="pitchSelect">
-        <option value="-6Hz">Lower / Dry (-6Hz)</option>
-        <option value="-3Hz" selected>Slightly Flat (-3Hz)</option>
-        <option value="0Hz">Default (0Hz)</option>
-      </select>
-    </div>
+
     <button class="btn btn-secondary" id="checkServerBtn">Check Backend Connection</button>
-    <p id="serverMsg" style="font-size:0.8rem; color:var(--muted);"></p>
+    <p id="serverMsg" style="font-size:0.78rem; color:var(--muted);"></p>
+
+    <h3>Saved Repeat Alarms (DB)</h3>
+    <div class="list-box" id="savedAlarmsList">No saved alarms yet.</div>
+
+    <h3>Alarm History (DB)</h3>
+    <div class="list-box" id="alarmHistoryList">No history yet.</div>
   </aside>
 
   <script>
@@ -157,13 +188,14 @@
       "Again? Honestly, I admire the commitment to doing absolutely nothing."
     ];
 
-    let alarmTarget = null, isRinging = false, isSpeaking = false, snoozeCount = 0;
-    let audioCtx = null, bellTimer = null, currentAudio = null;
+    let alarmTarget = null, activeRepeat = "once", isRinging = false, isSpeaking = false, snoozeCount = 0;
+    let ringtoneAudio = null, currentAudio = null, triggeredMinuteKey = "";
 
     const clockDisplay = document.getElementById("clockDisplay");
     const alarmStatus = document.getElementById("alarmStatus");
     const transcriptText = document.getElementById("transcriptText");
     const alarmInput = document.getElementById("alarmInput");
+    const repeatSelect = document.getElementById("repeatSelect");
     const setAlarmBtn = document.getElementById("setAlarmBtn");
     const cancelAlarmBtn = document.getElementById("cancelAlarmBtn");
     const snoozeBtn = document.getElementById("snoozeBtn");
@@ -171,43 +203,32 @@
     const serverDot = document.getElementById("serverDot");
     const serverUrlInput = document.getElementById("serverUrl");
     const serverMsg = document.getElementById("serverMsg");
+    const usernameInput = document.getElementById("usernameInput");
+    const activeUserTag = document.getElementById("activeUserTag");
 
-    // ---- Classic iPhone-style Bell Alarm Tone (plays softly underneath voice) ----
-    function playBellHit(freq, time, duration, volume) {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, time);
-      gain.gain.setValueAtTime(0.0001, time);
-      gain.gain.exponentialRampToValueAtTime(volume, time + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(time);
-      osc.stop(time + duration + 0.02);
+    function getUser() {
+      return (usernameInput.value || "guest").trim().toLowerCase() || "guest";
     }
 
-    function startBellTone() {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      stopBellTone();
-
-      const pattern = () => {
-        const now = audioCtx.currentTime;
-        // Soft classic double-chime bell (Radar-inspired, low volume under speech)
-        playBellHit(1046.5, now, 0.22, 0.055);       // C6
-        playBellHit(1318.5, now + 0.16, 0.28, 0.045); // E6
-        playBellHit(1046.5, now + 0.42, 0.22, 0.05);  // C6
-        playBellHit(1567.98, now + 0.58, 0.35, 0.04); // G6
-      };
-      pattern();
-      bellTimer = setInterval(pattern, 2200);
+    function getBaseUrl() {
+      return serverUrlInput.value.trim().replace(/\/$/, "");
     }
 
-    function stopBellTone() {
-      if (bellTimer) {
-        clearInterval(bellTimer);
-        bellTimer = null;
+    // ---- Under-playing Ringtone from ringtones/ folder ----
+    function startUnderRingtone() {
+      stopUnderRingtone();
+      const tonePath = document.getElementById("ringtoneSelect").value;
+      ringtoneAudio = new Audio(tonePath);
+      ringtoneAudio.loop = true;
+      ringtoneAudio.volume = 0.14; // sits quietly underneath the spoken voice
+      ringtoneAudio.play().catch(() => {});
+    }
+
+    function stopUnderRingtone() {
+      if (ringtoneAudio) {
+        ringtoneAudio.pause();
+        ringtoneAudio.currentTime = 0;
+        ringtoneAudio = null;
       }
     }
 
@@ -218,18 +239,16 @@
       transcriptText.textContent = text;
       isSpeaking = true;
 
-      const base = serverUrlInput.value.trim().replace(/\/$/, "");
-      const endpoint = base ? `${base}/tts` : `/tts`;
-
+      const base = getBaseUrl();
       try {
-        const res = await fetch(endpoint, {
+        const res = await fetch(`${base}/tts`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             text,
             voice: document.getElementById("voiceSelect").value,
-            rate: document.getElementById("rateSelect").value,
-            pitch: document.getElementById("pitchSelect").value
+            rate: "-5%",
+            pitch: "-3Hz"
           })
         });
         if (!res.ok) throw new Error("Edge-TTS HTTP error");
@@ -240,7 +259,7 @@
         currentAudio.onended = () => { isSpeaking = false; };
         await currentAudio.play();
         serverDot.classList.add("connected");
-      } catch (err) {
+      } catch {
         serverDot.classList.remove("connected");
         const utter = new SpeechSynthesisUtterance(text);
         utter.rate = 0.94;
@@ -250,23 +269,133 @@
       }
     }
 
+    // ---- DB Sync Helpers ----
+    async function logHistory(action, lineSpoken = "") {
+      const hh = alarmTarget ? String(alarmTarget.hours).padStart(2, "0") : "--";
+      const mm = alarmTarget ? String(alarmTarget.minutes).padStart(2, "0") : "--";
+      const base = getBaseUrl();
+      try {
+        await fetch(`${base}/api/history`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: getUser(),
+            alarm_time: `${hh}:${mm}`,
+            action,
+            snooze_count: snoozeCount,
+            line_spoken: lineSpoken
+          })
+        });
+        loadAccountData();
+      } catch {}
+    }
+
+    async function saveRepeatAlarmToDB(timeStr, repeatRule) {
+      const base = getBaseUrl();
+      try {
+        await fetch(`${base}/api/alarms`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: getUser(),
+            time_hhmm: timeStr,
+            repeat_days: repeatRule
+          })
+        });
+        loadAccountData();
+      } catch {}
+    }
+
+    async function loadAccountData() {
+      const u = getUser();
+      activeUserTag.textContent = `(@${u})`;
+      const base = getBaseUrl();
+      try {
+        const res = await fetch(`${base}/api/user`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: u,
+            voice: document.getElementById("voiceSelect").value,
+            ringtone: document.getElementById("ringtoneSelect").value
+          })
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        renderSavedAlarms(data.alarms || []);
+        renderHistory(data.history || []);
+      } catch {}
+    }
+
+    function renderSavedAlarms(alarms) {
+      const box = document.getElementById("savedAlarmsList");
+      if (!alarms.length) {
+        box.textContent = "No saved alarms yet.";
+        return;
+      }
+      box.innerHTML = alarms.map(a => `
+        <div class="list-row">
+          <span><strong>${a.time_hhmm}</strong> (${a.repeat_days})</span>
+          <div style="display:flex; gap:0.3rem;">
+            <button class="mini-btn" onclick="armFromSaved('${a.time_hhmm}', '${a.repeat_days}')">Arm</button>
+            <button class="mini-btn" onclick="deleteSavedAlarm(${a.id})">Del</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderHistory(history) {
+      const box = document.getElementById("alarmHistoryList");
+      if (!history.length) {
+        box.textContent = "No history yet.";
+        return;
+      }
+      box.innerHTML = history.map(h => `
+        <div class="list-row">
+          <span><strong>${h.alarm_time}</strong> · ${h.action}${h.snooze_count ? ` (snooze ${h.snooze_count})` : ""}</span>
+        </div>
+      `).join("");
+    }
+
+    window.armFromSaved = (timeStr, repeatRule) => {
+      const [h, m] = timeStr.split(":").map(Number);
+      alarmTarget = { hours: h, minutes: m };
+      activeRepeat = repeatRule;
+      snoozeCount = 0;
+      updateAlarmUI();
+      transcriptText.textContent = `Armed saved alarm ${timeStr} (${repeatRule}).`;
+    };
+
+    window.deleteSavedAlarm = async (id) => {
+      await fetch(`${getBaseUrl()}/api/alarms/${id}`, { method: "DELETE" });
+      loadAccountData();
+    };
+
+    function matchesRepeatRule(rule, now) {
+      const day = now.getDay(); // 0=Sun..6=Sat
+      if (rule === "daily" || rule === "once") return true;
+      if (rule === "weekdays") return day >= 1 && day <= 5;
+      if (rule === "weekends") return day === 0 || day === 6;
+      return true;
+    }
+
     function updateAlarmUI() {
       if (isRinging) {
         alarmStatus.textContent = "ALARM RINGING";
         alarmStatus.className = "alarm-status ringing";
-        setAlarmBtn.classList.add("hidden"); alarmInput.classList.add("hidden"); cancelAlarmBtn.classList.add("hidden");
+        setAlarmBtn.classList.add("hidden"); alarmInput.classList.add("hidden"); repeatSelect.classList.add("hidden"); cancelAlarmBtn.classList.add("hidden");
         snoozeBtn.classList.remove("hidden"); dismissBtn.classList.remove("hidden");
       } else if (alarmTarget) {
         const hh = String(alarmTarget.hours).padStart(2, "0");
         const mm = String(alarmTarget.minutes).padStart(2, "0");
-        alarmStatus.textContent = `Alarm set for ${hh}:${mm}${snoozeCount ? ` (Snoozed ${snoozeCount}x)` : ""}`;
+        alarmStatus.textContent = `Alarm set for ${hh}:${mm} [${activeRepeat}]${snoozeCount ? ` · Snoozed ${snoozeCount}x` : ""}`;
         alarmStatus.className = "alarm-status armed";
-        setAlarmBtn.classList.add("hidden"); alarmInput.classList.add("hidden"); cancelAlarmBtn.classList.remove("hidden");
+        setAlarmBtn.classList.add("hidden"); alarmInput.classList.add("hidden"); repeatSelect.classList.add("hidden"); cancelAlarmBtn.classList.remove("hidden");
         snoozeBtn.classList.add("hidden"); dismissBtn.classList.add("hidden");
       } else {
         alarmStatus.textContent = "No alarm set";
         alarmStatus.className = "alarm-status";
-        setAlarmBtn.classList.remove("hidden"); alarmInput.classList.remove("hidden"); cancelAlarmBtn.classList.add("hidden");
+        setAlarmBtn.classList.remove("hidden"); alarmInput.classList.remove("hidden"); repeatSelect.classList.remove("hidden"); cancelAlarmBtn.classList.add("hidden");
         snoozeBtn.classList.add("hidden"); dismissBtn.classList.add("hidden");
       }
     }
@@ -274,48 +403,66 @@
     function triggerAlarm() {
       isRinging = true;
       updateAlarmUI();
-      startBellTone();
+      startUnderRingtone();
       const pool = snoozeCount > 0 ? SNOOZE_LINES : ALARM_LINES;
       const idx = snoozeCount > 0 ? Math.min(snoozeCount - 1, pool.length - 1) : Math.floor(Math.random() * pool.length);
-      speakEdgeTTS(pool[idx]);
+      const line = pool[idx];
+      speakEdgeTTS(line);
+      logHistory("triggered", line);
     }
 
     function stopAlarmMedia() {
-      stopBellTone();
+      stopUnderRingtone();
       if (currentAudio) { currentAudio.pause(); currentAudio = null; }
       window.speechSynthesis.cancel();
       isSpeaking = false;
       isRinging = false;
     }
 
-    setAlarmBtn.addEventListener("click", () => {
+    setAlarmBtn.addEventListener("click", async () => {
       if (!alarmInput.value) return;
       const [h, m] = alarmInput.value.split(":").map(Number);
       alarmTarget = { hours: h, minutes: m };
+      activeRepeat = repeatSelect.value;
       snoozeCount = 0;
+      triggeredMinuteKey = "";
       updateAlarmUI();
-      transcriptText.textContent = `Alarm locked for ${alarmInput.value}. I'll wake you up—whether you want me to or not.`;
+      transcriptText.textContent = `Alarm locked for ${alarmInput.value} (${activeRepeat}).`;
+      await saveRepeatAlarmToDB(alarmInput.value, activeRepeat);
     });
 
     cancelAlarmBtn.addEventListener("click", () => {
-      alarmTarget = null; snoozeCount = 0;
-      stopAlarmMedia(); updateAlarmUI();
-      transcriptText.textContent = "Alarm canceled. Enjoy your unscheduled chaos.";
+      stopAlarmMedia();
+      logHistory("canceled", "");
+      alarmTarget = null;
+      snoozeCount = 0;
+      updateAlarmUI();
+      transcriptText.textContent = "Alarm canceled.";
     });
 
     snoozeBtn.addEventListener("click", () => {
       stopAlarmMedia();
       snoozeCount += 1;
-      const next = new Date(); next.setMinutes(next.getMinutes() + 9);
+      const next = new Date();
+      next.setMinutes(next.getMinutes() + 9);
       alarmTarget = { hours: next.getHours(), minutes: next.getMinutes() };
+      triggeredMinuteKey = "";
       updateAlarmUI();
-      speakEdgeTTS(SNOOZE_LINES[Math.min(snoozeCount - 1, SNOOZE_LINES.length - 1)]);
+      const line = SNOOZE_LINES[Math.min(snoozeCount - 1, SNOOZE_LINES.length - 1)];
+      speakEdgeTTS(line);
+      logHistory("snoozed", line);
     });
 
     dismissBtn.addEventListener("click", () => {
-      stopAlarmMedia(); alarmTarget = null; snoozeCount = 0;
+      stopAlarmMedia();
+      const line = "Finally. Look at you, upright and everything. Don't pull a muscle.";
+      logHistory("dismissed", line);
+      if (activeRepeat === "once") {
+        alarmTarget = null;
+      }
+      snoozeCount = 0;
       updateAlarmUI();
-      speakEdgeTTS("Finally. Look at you, upright and everything. Don't pull a muscle.");
+      speakEdgeTTS(line);
     });
 
     document.getElementById("testRingBtn").addEventListener("click", triggerAlarm);
@@ -324,7 +471,17 @@
       const now = new Date();
       const pad = (n) => String(n).padStart(2, "0");
       clockDisplay.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-      if (alarmTarget && !isRinging && now.getHours() === alarmTarget.hours && now.getMinutes() === alarmTarget.minutes && now.getSeconds() === 0) {
+
+      const minuteKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}:${now.getMinutes()}`;
+      if (
+        alarmTarget &&
+        !isRinging &&
+        now.getHours() === alarmTarget.hours &&
+        now.getMinutes() === alarmTarget.minutes &&
+        triggeredMinuteKey !== minuteKey &&
+        matchesRepeatRule(activeRepeat, now)
+      ) {
+        triggeredMinuteKey = minuteKey;
         triggerAlarm();
       }
     }
@@ -332,21 +489,27 @@
     tick();
 
     const drawer = document.getElementById("settingsDrawer");
-    document.getElementById("openDrawerBtn").addEventListener("click", () => drawer.classList.add("open"));
+    document.getElementById("openDrawerBtn").addEventListener("click", () => {
+      drawer.classList.add("open");
+      loadAccountData();
+    });
     document.getElementById("closeDrawerBtn").addEventListener("click", () => drawer.classList.remove("open"));
+    document.getElementById("loadAccountBtn").addEventListener("click", loadAccountData);
 
     async function checkServer() {
-      const base = serverUrlInput.value.trim().replace(/\/$/, "");
-      const healthUrl = base ? `${base}/health` : `/health`;
+      const base = getBaseUrl();
       try {
-        const res = await fetch(healthUrl);
+        const res = await fetch(`${base}/health`);
         if (res.ok) {
           serverDot.classList.add("connected");
-          serverMsg.textContent = "Connected to Render Edge-TTS backend.";
-        } else throw new Error();
+          serverMsg.textContent = "Connected to Render backend & SQLite DB.";
+          loadAccountData();
+        } else {
+          throw new Error();
+        }
       } catch {
         serverDot.classList.remove("connected");
-        serverMsg.textContent = "Not reachable (using browser TTS fallback).";
+        serverMsg.textContent = "Backend unreachable (check Render logs/wake-up or use browser TTS fallback).";
       }
     }
     document.getElementById("checkServerBtn").addEventListener("click", checkServer);

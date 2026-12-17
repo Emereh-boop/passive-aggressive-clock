@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: passive-aggressive-alarm-tts
+    name: passive-aggressive-clock
     env: python
     plan: free
     buildCommand: pip install -r requirements.txt
